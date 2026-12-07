@@ -93,3 +93,49 @@
   animation: float 7s ease-in-out infinite;
 }
 
+@keyframes imc-marquee {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+.imc-marquee {
+  display: flex;
+  width: max-content;
+  animation: imc-marquee 28s linear infinite;
+  will-change: transform;
+}
+
+.imc-marquee-slow {
+  display: flex;
+  width: max-content;
+  animation: imc-marquee 32s linear infinite;
+  will-change: transform;
+}
+
+.imc-marquee-brands {
+  display: flex;
+  width: max-content;
+  animation: imc-marquee 22s linear infinite;
+  will-change: transform;
+}
+
+@keyframes imc-particle-float {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.2; }
+  50% { transform: translate3d(10px, -20px, 0); opacity: 0.6; }
+}
+
+.imc-particle {
+  animation: imc-particle-float var(--p-dur, 10s) ease-in-out var(--p-delay, 0s) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .imc-marquee,
+  .imc-marquee-slow,
+  .imc-marquee-brands,
+  .imc-particle,
+  .animate-float {
+    animation: none !important;
+  }
+}
+
+

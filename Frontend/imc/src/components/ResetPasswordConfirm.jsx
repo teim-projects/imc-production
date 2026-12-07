@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import singerBg from "../assets/newback.jpg"; // same image as forgot password page
+import singerBg from "../assets/newback.webp"; // same image as forgot password page
 
 const ResetPasswordConfirm = () => {
   const { uid, token } = useParams();

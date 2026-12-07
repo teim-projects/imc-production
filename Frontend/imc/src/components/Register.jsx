@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import GoogleAuthButton from "./GoogleAuthButton";
-import singerBg from "../assets/newback.jpg";
+import singerBg from "../assets/newback.webp";
 
 /* ===== VALIDATION ===== */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;

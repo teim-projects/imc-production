@@ -1,9 +1,8 @@
 
 /* Forms.css — Advanced Studio Master theme
    Drop into src/components/Forms/Forms.css
-   Uses Poppins from Google Fonts.
+   Uses Poppins from Google Fonts loaded in index.html.
 */
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
 
 
 :root{
@@ -283,9 +282,8 @@
 =========================== */
 
 /* =========================
-   Google Font (must be first)
+   Google Font loaded in index.html
    ========================= */
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
 
 /* =========================
    ROOT VARIABLES

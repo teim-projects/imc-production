@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { GoogleLogin } from "@react-oauth/google";
-import { useNavigate } from "react-router-dom";
+import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
 
 const GoogleAuthButton = ({ endpoint, onSuccessNavigate }) => {
   const [message, setMessage] = useState("");
@@ -43,10 +42,12 @@ const GoogleAuthButton = ({ endpoint, onSuccessNavigate }) => {
   };
 
   return (
-    <div style={{ textAlign: "center" }}>
-      <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError} />
-      {message && <p style={{ marginTop: "10px", color: "#444" }}>{message}</p>}
-    </div>
+    <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
+      <div style={{ textAlign: "center" }}>
+        <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError} />
+        {message && <p style={{ marginTop: "10px", color: "#444" }}>{message}</p>}
+      </div>
+    </GoogleOAuthProvider>
   );
 };
 

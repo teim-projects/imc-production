@@ -15,6 +15,7 @@
   gap: 30px;                    /* smaller gap */
 }
 
+.footer-col h2,
 .footer-col h4 {
   color: #facc15;
   font-size: 16px;              /* smaller heading */
@@ -28,14 +29,16 @@
 .footer-col ul li a {
   font-size: 13px;              /* smaller text */
   line-height: 1.7;
-  color: #d1d5db;
+  color: #e2e8f0;
 }
 
 .footer-col p {
   margin-bottom: 10px;
 }
 
-.footer-col p svg {
+.footer-col p svg,
+.footer-col p .inline-icon {
+  display: inline-block;
   margin-right: 8px;
   color: #facc15;
   vertical-align: -2px;

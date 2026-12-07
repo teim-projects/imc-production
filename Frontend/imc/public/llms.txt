@@ -1,0 +1,27 @@
+# IMC Music Hub
+
+> IMC Music Hub (Indian Musical Hub) is Pune's premier music community and production hub offering Dolby-certified recording studios, certified singing classes, live shows and karaoke events, private event bookings, photography, videography, and sound system rentals.
+
+Located in Thergaon, Chinchwad, Pune (411033), IMC Music Hub serves singers, music producers, performers, and event organizers across Pune and Maharashtra.
+
+## Main Pages
+
+- [Home](https://imcpune.in/): Overview of IMC Music Hub services, upcoming live events, and studio offerings
+- [Services](https://imcpune.in/services): Full catalog of recording, training, event, and media production services
+- [Events](https://imcpune.in/events): Upcoming live concerts, shows, and karaoke nights in Pune
+- [Singing Classes](https://imcpune.in/classes): Vocal training programs and batch details with certified instructors
+- [Club Membership & Singer Registration](https://imcpune.in/singer): Join the IMC Music Hub artist community
+- [Contact Us](https://imcpune.in/contact): Location, phone numbers, and inquiry information for IMC Music Hub
+
+## Booking & Account
+
+- [Studio Booking](https://imcpune.in/studio-booking): Reserve recording and rehearsal studio time slots
+- [Events Booking](https://imcpune.in/events-booking): Book tickets and slots for IMC live events
+- [Private Booking](https://imcpune.in/private-booking): Book customized live music and AV packages for private celebrations
+- [Photography Booking](https://imcpune.in/photography-booking): Event and artist portrait photography packages
+- [Videography](https://imcpune.in/videography): Cinematic video production and post-production services
+- [Sound System Booking](https://imcpune.in/sound-booking): Professional audio and sound system rentals
+
+## Legal & Policies
+
+- [Privacy Policy](https://imcpune.in/privacy-policy): Data privacy, booking terms, and user policies

@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /dashboard
+Disallow: /api/
+Disallow: /profile
+Disallow: /my-bookings
+Disallow: /payment
+Disallow: /pay
+
+Sitemap: https://imcpune.in/sitemap.xml
