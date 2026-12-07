@@ -103,3 +103,16 @@ nav, .navbar, header { position: relative; z-index: 10; }
 .snap-center {
   scroll-snap-align: center;
 }
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+.app-main {
+  min-height: 100vh;
+}

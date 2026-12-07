@@ -1,0 +1,24 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "IMC Music Hub",
+    "identifier": "imcpune.in"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:imcpune.in:skills:imc-overview",
+      "displayName": "IMC Music Hub Overview & Booking Guide",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "url": "https://imcpune.in/.well-known/skills/imc-overview/SKILL.md",
+      "representativeQueries": [
+        "What services does IMC Music Hub in Pune offer?",
+        "How can I book a recording studio or singing class at IMC Pune?",
+        "Where is IMC Music Hub located and how do I contact them?"
+      ],
+      "trustManifest": {
+        "identity": "https://imcpune.in",
+        "identityType": "https"
+      }
+    }
+  ]
+}

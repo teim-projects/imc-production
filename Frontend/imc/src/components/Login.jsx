@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import GoogleAuthButton from "./GoogleAuthButton";
-import singerBg from "../assets/newback.jpg";
+import singerBg from "../assets/newback.webp";
 import { ArrowLeft } from "lucide-react";
 
 

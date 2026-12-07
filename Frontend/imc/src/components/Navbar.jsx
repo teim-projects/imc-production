@@ -1,22 +1,20 @@
 // src/components/Navbar.jsx
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faBars,
-  faXmark,
-  faHome,
-  faMusic,
-  faCalendar,
-  faMicrophone,
-  faUsers,
-  faPhone,
-  faUser,
-  faGear,
-  faRightFromBracket,
-  faTicketAlt,
-} from "@fortawesome/free-solid-svg-icons";
-import logo from "../assets/logo.png";
+  Menu,
+  X,
+  Home,
+  Music,
+  Calendar,
+  Mic2,
+  Users,
+  Phone,
+  User,
+  LogOut,
+  Ticket,
+} from "lucide-react";
+import logo from "../assets/logo.webp";
 
 const Navbar = () => {
   const navigate = useNavigate();
@@ -38,7 +36,6 @@ const Navbar = () => {
 
   const BASE = (import.meta.env.VITE_BASE_API_URL || "").replace(/\/+$/, "");
 
-  // ─── Helpers ────────────────────────────────────────────────
   const toAbsolute = (url) => {
     if (!url) return "";
     if (/^https?:\/\//i.test(url)) return url;
@@ -57,7 +54,6 @@ const Navbar = () => {
   const isActive = (path) =>
     location.pathname === path || location.pathname.startsWith(path + "/");
 
-  // ─── Responsive check ───────────────────────────────────────
   useEffect(() => {
     const handleResize = () => {
       setIsDesktop(window.innerWidth >= 900);
@@ -67,7 +63,6 @@ const Navbar = () => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // ─── Logout ─────────────────────────────────────────────────
   const handleLogout = useCallback(() => {
     localStorage.removeItem("access");
     localStorage.removeItem("refresh");
@@ -80,7 +75,6 @@ const Navbar = () => {
     navigate("/login", { replace: true });
   }, [navigate]);
 
-  // ─── Fetch current user ─────────────────────────────────────
   const fetchMe = useCallback(async () => {
     const token = localStorage.getItem("access");
     if (!token) {
@@ -126,11 +120,9 @@ const Navbar = () => {
     fetchMe();
   }, [fetchMe]);
 
-  // We only ever have OUR OWN photo → show photo only if it exists
   const showPhoto = !!user.profile_photo?.trim();
   const avatarSrc = showPhoto ? toAbsolute(user.profile_photo) : "";
 
-  // ─── Close dropdown on outside click ────────────────────────
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (
@@ -147,14 +139,19 @@ const Navbar = () => {
 
   return (
     <>
-      {/* Global animation → REMOVED completely */}
-
       {/* ==================== NAVBAR ==================== */}
-      <nav style={styles.navbar}>
+      <nav style={styles.navbar} aria-label="Primary navigation">
         {/* Logo */}
         <div style={styles.logo}>
-          <Link to="/" style={styles.logoLink}>
-            <img src={logo} alt="IMC Logo" style={styles.logoImg} />
+          <Link to="/" style={styles.logoLink} aria-label="IMC Music Hub Home">
+            <img
+              src={logo}
+              alt=""
+              width={40}
+              height={40}
+              style={styles.logoImg}
+              decoding="async"
+            />
             <span style={styles.logoText}>IMC</span>
           </Link>
         </div>
@@ -192,11 +189,13 @@ const Navbar = () => {
               {/* Mobile menu button */}
               {!isDesktop && (
                 <button
+                  type="button"
                   onClick={() => setSidebarOpen(true)}
                   style={styles.mobileMenuBtn}
                   aria-label="Open menu"
+                  aria-expanded={sidebarOpen}
                 >
-                  <FontAwesomeIcon icon={faBars} size="lg" />
+                  <Menu size={24} aria-hidden="true" />
                 </button>
               )}
 
@@ -204,17 +203,21 @@ const Navbar = () => {
               {isDesktop && (
                 <div style={{ position: "relative" }}>
                   <button
+                    type="button"
                     ref={btnRef}
                     onClick={() => setMenuOpen((prev) => !prev)}
                     style={styles.avatarButton}
                     aria-label="User menu"
+                    aria-expanded={menuOpen}
+                    aria-haspopup="menu"
                   >
-                    {/* halo removed */}
                     <span style={styles.avatarCircle}>
                       {showPhoto ? (
                         <img
                           src={avatarSrc}
                           alt={`${user.full_name || "User"} profile`}
+                          width={48}
+                          height={48}
                           style={styles.avatarImg}
                           referrerPolicy="no-referrer"
                         />
@@ -224,14 +227,14 @@ const Navbar = () => {
                         </span>
                       )}
                     </span>
-                    <span style={styles.statusDot} />
+                    <span style={styles.statusDot} aria-hidden="true" />
                   </button>
 
                   {menuOpen && (
-                    <div ref={menuRef} style={styles.menu}>
+                    <div ref={menuRef} style={styles.menu} role="menu">
                       <div style={styles.menuHeader}>
                         <strong>{user.full_name || "User"}</strong>
-                        <span style={{ fontSize: 12, opacity: 0.8 }}>
+                        <span style={{ fontSize: 12, color: "#475569" }}>
                           {user.email}
                         </span>
                       </div>
@@ -240,33 +243,37 @@ const Navbar = () => {
 
                       <Link
                         to="/profile"
+                        role="menuitem"
                         style={{
                           ...styles.menuItem,
                           ...(isActive("/profile") ? styles.menuActive : {}),
                         }}
                         onClick={() => setMenuOpen(false)}
                       >
-                        <FontAwesomeIcon icon={faUser} fixedWidth /> Profile
+                        <User size={16} aria-hidden="true" /> Profile
                       </Link>
 
                       <Link
                         to="/my-bookings"
+                        role="menuitem"
                         style={{
                           ...styles.menuItem,
                           ...(isActive("/my-bookings") ? styles.menuActive : {}),
                         }}
                         onClick={() => setMenuOpen(false)}
                       >
-                        <FontAwesomeIcon icon={faTicketAlt} fixedWidth /> My Bookings
+                        <Ticket size={16} aria-hidden="true" /> My Bookings
                       </Link>
 
                       <div style={styles.menuDivider} />
 
                       <button
+                        type="button"
+                        role="menuitem"
                         onClick={handleLogout}
                         style={{ ...styles.menuItem, ...styles.menuDanger }}
                       >
-                        <FontAwesomeIcon icon={faRightFromBracket} fixedWidth /> Logout
+                        <LogOut size={16} aria-hidden="true" /> Logout
                       </button>
                     </div>
                   )}
@@ -289,16 +296,21 @@ const Navbar = () => {
       {/* ==================== MOBILE SIDEBAR ==================== */}
       {sidebarOpen && (
         <>
-          <div style={styles.overlay} onClick={() => setSidebarOpen(false)} />
+          <div
+            style={styles.overlay}
+            onClick={() => setSidebarOpen(false)}
+            aria-hidden="true"
+          />
 
-          <aside style={styles.sidebar}>
+          <aside style={styles.sidebar} aria-label="Mobile navigation">
             <div style={styles.sidebarHeader}>
               <button
+                type="button"
                 onClick={() => setSidebarOpen(false)}
                 style={styles.sidebarClose}
                 aria-label="Close menu"
               >
-                <FontAwesomeIcon icon={faXmark} size="xl" />
+                <X size={24} aria-hidden="true" />
               </button>
 
               <div style={styles.sidebarProfile}>
@@ -307,6 +319,8 @@ const Navbar = () => {
                     <img
                       src={avatarSrc}
                       alt={`${user.full_name || "User"} profile`}
+                      width={64}
+                      height={64}
                       style={styles.avatarImg}
                       referrerPolicy="no-referrer"
                     />
@@ -330,27 +344,32 @@ const Navbar = () => {
             <div style={styles.sidebarLinksContainer}>
               <div style={styles.sidebarLinks}>
                 {[
-                  [faHome, "Home", "/"],
-                  [faMusic, "Services", "/services"],
-                  [faCalendar, "Events", "/events-booking"],
-                  [faMicrophone, "Studio", "/studio-booking"],
-                  [faUsers, "Classes", "/classes"],
-                  [faUsers, "Singer", "/singer"],
-                  [faPhone, "Contact", "/contact"],
-                ].map(([icon, label, path]) => (
-                  <Link
-                    key={path}
-                    to={path}
-                    onClick={() => setSidebarOpen(false)}
-                    style={{
-                      ...styles.sidebarLink,
-                      ...(isActive(path) ? styles.sidebarActive : {}),
-                    }}
-                  >
-                    <FontAwesomeIcon icon={icon} fixedWidth />
-                    <span>{label}</span>
-                  </Link>
-                ))}
+                  [Home, "Home", "/"],
+                  [Music, "Services", "/services"],
+                  [Calendar, "Events", "/events-booking"],
+                  [Mic2, "Studio", "/studio-booking"],
+                  [Users, "Classes", "/classes"],
+                  [Users, "Singer", "/singer"],
+                  [Phone, "Contact", "/contact"],
+                ].map((item) => {
+                  const IconComp = item[0];
+                  const label = item[1];
+                  const path = item[2];
+                  return (
+                    <Link
+                      key={path}
+                      to={path}
+                      onClick={() => setSidebarOpen(false)}
+                      style={{
+                        ...styles.sidebarLink,
+                        ...(isActive(path) ? styles.sidebarActive : {}),
+                      }}
+                    >
+                      <IconComp size={18} aria-hidden="true" />
+                      <span>{label}</span>
+                    </Link>
+                  );
+                })}
               </div>
             </div>
 
@@ -365,7 +384,7 @@ const Navbar = () => {
                     }}
                     onClick={() => setSidebarOpen(false)}
                   >
-                    <FontAwesomeIcon icon={faUser} fixedWidth /> Profile
+                    <User size={18} aria-hidden="true" /> Profile
                   </Link>
 
                   <Link
@@ -376,16 +395,15 @@ const Navbar = () => {
                     }}
                     onClick={() => setSidebarOpen(false)}
                   >
-                    <FontAwesomeIcon icon={faTicketAlt} fixedWidth /> My Bookings
+                    <Ticket size={18} aria-hidden="true" /> My Bookings
                   </Link>
 
-              
-
                   <button
+                    type="button"
                     onClick={handleLogout}
                     style={styles.sidebarLogout}
                   >
-                    <FontAwesomeIcon icon={faRightFromBracket} fixedWidth /> Logout
+                    <LogOut size={18} aria-hidden="true" /> Logout
                   </button>
                 </>
               )}
@@ -404,7 +422,7 @@ const styles = {
     alignItems: "center",
     justifyContent: "space-between",
     padding: "12px 24px",
-    background: "linear-gradient(90deg, #0A2C56 0%, #FF6F3C 70%, #FFD23F 100%)",
+    background: "linear-gradient(90deg, #0A2C56 0%, #B8421B 70%, #D99B16 100%)",
     position: "sticky",
     top: 0,
     zIndex: 1000,
@@ -417,13 +435,13 @@ const styles = {
     textDecoration: "none",
     color: "#fff",
   },
-  logoImg: { height: 40, marginRight: 12 },
+  logoImg: { height: 40, width: 40, marginRight: 12, objectFit: "contain" },
   logoText: { fontSize: "1.6em", fontWeight: 800, letterSpacing: "1px" },
 
   centerLinks: {
     display: "flex",
     gap: 8,
-    background: "rgba(255,255,255,0.15)",
+    background: "rgba(10, 44, 86, 0.72)",
     padding: "8px",
     borderRadius: "999px",
     backdropFilter: "blur(10px)",
@@ -437,15 +455,19 @@ const styles = {
     fontSize: "15px",
     transition: "all 0.3s",
   },
-  activeNav: { background: "#fff", color: "#5B21B6", fontWeight: 700 },
+  activeNav: { background: "#fff", color: "#0A2C56", fontWeight: 700 },
 
   right: { display: "flex", gap: 16, alignItems: "center" },
   mobileMenuBtn: {
-    background: "none",
+    background: "rgba(10, 44, 86, 0.72)",
     border: "none",
+    borderRadius: "8px",
+    padding: "6px",
     color: "#fff",
-    fontSize: "24px",
     cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   link: {
@@ -454,7 +476,7 @@ const styles = {
     fontWeight: 600,
     padding: "8px 18px",
     borderRadius: "30px",
-    background: "linear-gradient(135deg,#0077b6,#00b4d8)",
+    background: "linear-gradient(135deg,#005A8D,#006FA8)",
     transition: "all 0.3s",
   },
   registerLink: {
@@ -476,7 +498,6 @@ const styles = {
     background: "transparent",
     cursor: "pointer",
   },
-  // halo style removed (no more spinning background)
 
   avatarCircle: {
     height: "100%",
@@ -522,9 +543,11 @@ const styles = {
     marginBottom: 10,
     paddingBottom: 10,
     borderBottom: "1px solid #eee",
+    color: "#0A2C56",
   },
   menuItem: {
     display: "flex",
+    alignItems: "center",
     gap: 12,
     padding: "10px 12px",
     textDecoration: "none",
@@ -537,7 +560,7 @@ const styles = {
     width: "100%",
     textAlign: "left",
   },
-  menuActive: { background: "#FFF3E0", color: "#FF6F3C" },
+  menuActive: { background: "#FFF3E0", color: "#B8421B" },
   menuDivider: { height: 1, background: "#eee", margin: "8px 0" },
   menuDanger: { color: "#b42318" },
 
@@ -566,7 +589,6 @@ const styles = {
     background: "none",
     border: "none",
     color: "#fff",
-    fontSize: "24px",
     cursor: "pointer",
   },
   sidebarHeader: {
@@ -592,7 +614,7 @@ const styles = {
     fontWeight: "800",
   },
   sidebarName: { fontSize: "20px", fontWeight: "700" },
-  sidebarEmail: { fontSize: "14px", opacity: 0.9 },
+  sidebarEmail: { fontSize: "14px", opacity: 0.95 },
 
   sidebarLinksContainer: { flex: 1, overflowY: "auto", padding: "0 24px" },
   sidebarLinks: {
@@ -608,7 +630,7 @@ const styles = {
     padding: "14px 16px",
     borderRadius: "12px",
     textDecoration: "none",
-    color: "#333",
+    color: "#1e293b",
     fontWeight: "600",
     fontSize: "16px",
     transition: "all 0.3s",
@@ -652,6 +674,4 @@ const styles = {
   },
 };
 
-
-<Link to="/privacy-policy">Privacy Policy</Link>
 export default Navbar;

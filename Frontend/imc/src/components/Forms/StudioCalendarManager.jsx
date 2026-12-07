@@ -180,16 +180,17 @@ const StudioCalendarManager = () => {
   };
 
   return (
-    <div className="container-fluid p-4">
-      <div className="card shadow-lg border-0">
-        <div className="card-header bg-white py-4">
-          <div className="d-flex justify-content-between align-items-center">
+    <div className="w-full p-6">
+      <div className="bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-100">
+        <div className="bg-white px-6 py-5 border-b border-slate-200">
+          <div className="flex justify-between items-center gap-4">
             <div>
-              <h2>Studio Calendar Management</h2>
-              <small className="text-muted">Manage Studio Slots</small>
+              <h1 className="text-2xl font-bold text-slate-900">Studio Calendar Management</h1>
+              <small className="text-slate-500">Manage Studio Slots</small>
             </div>
             <button
-              className="btn btn-outline-secondary"
+              type="button"
+              className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 transition-colors cursor-pointer"
               onClick={() => navigate(-1)}
             >
               Close Window
@@ -197,11 +198,13 @@ const StudioCalendarManager = () => {
           </div>
         </div>
 
-        <div className="card-body">
-          <div className="row mb-5">
-            <div className="col-md-8">
+        <div className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 mb-8">
+            <div className="md:col-span-8">
+              <label htmlFor="studio-select" className="sr-only">Select Studio</label>
               <select
-                className="form-select form-select-lg"
+                id="studio-select"
+                className="w-full px-4 py-3 text-base rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 value={studio}
                 onChange={(e) => setStudio(e.target.value)}
               >
@@ -213,76 +216,79 @@ const StudioCalendarManager = () => {
                 ))}
               </select>
             </div>
-            <div className="col-md-4">
+            <div className="md:col-span-4">
+              <label htmlFor="studio-date" className="sr-only">Select Date</label>
               <input
+                id="studio-date"
                 type="date"
-                className="form-control form-control-lg"
+                className="w-full px-4 py-3 text-base rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
               />
             </div>
           </div>
 
-          <div className="row">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {slots.map((slot) => {
               const booking = getBooking(slot);
               const status = booking ? booking.status : "available";
 
               return (
-                <div
-                  className="col-lg-2 col-md-3 col-sm-4 col-6 mb-4"
-                  key={slot}
-                >
-                  <div
-                    className="card shadow-sm text-center h-100"
-                    style={{ borderRadius: "15px" }}
-                  >
-                    <div className="card-body">
-                      <h3>{format12(slot)}</h3>
-                      <h5
-                        className={
+                <div key={slot}>
+                  <div className="bg-white border border-slate-200 shadow-sm text-center h-full rounded-2xl p-4 flex flex-col justify-between">
+                    <div>
+                      <h2 className="text-lg font-bold text-slate-900 mb-1">{format12(slot)}</h2>
+                      <p
+                        className={`text-sm font-semibold mb-3 ${
                           status === "available"
-                            ? "text-success"
+                            ? "text-emerald-700"
                             : status === "blocked"
-                            ? "text-danger"
-                            : "text-primary"
-                        }
+                            ? "text-red-700"
+                            : "text-blue-700"
+                        }`}
                       >
                         {status.toUpperCase()}
-                      </h5>
-
-                      {status === "available" && (
-                        <>
-                          <button
-                            className="btn btn-success btn-sm w-100 mb-2"
-                            onClick={() => bookNow(slot)}
-                          >
-                            Book
-                          </button>
-                          <button
-                            className="btn btn-danger btn-sm w-100"
-                            onClick={() => blockSlot(slot)}
-                          >
-                            Block
-                          </button>
-                        </>
-                      )}
-
-                      {status === "blocked" && (
-                        <button
-                          className="btn btn-warning btn-sm w-100"
-                          onClick={() => openSlot(booking.id)}
-                        >
-                          Open Slot
-                        </button>
-                      )}
-
-                      {status === "booked" && (
-                        <button className="btn btn-primary btn-sm w-100">
-                          Booked
-                        </button>
-                      )}
+                      </p>
                     </div>
+
+                    {status === "available" && (
+                      <div className="flex flex-col gap-2">
+                        <button
+                          type="button"
+                          className="w-full py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer"
+                          onClick={() => bookNow(slot)}
+                        >
+                          Book
+                        </button>
+                        <button
+                          type="button"
+                          className="w-full py-1.5 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium cursor-pointer"
+                          onClick={() => blockSlot(slot)}
+                        >
+                          Block
+                        </button>
+                      </div>
+                    )}
+
+                    {status === "blocked" && (
+                      <button
+                        type="button"
+                        className="w-full py-1.5 px-3 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-900 text-sm font-medium cursor-pointer"
+                        onClick={() => openSlot(booking.id)}
+                      >
+                        Open Slot
+                      </button>
+                    )}
+
+                    {status === "booked" && (
+                      <button
+                        type="button"
+                        disabled
+                        className="w-full py-1.5 px-3 rounded-lg bg-blue-600 text-white text-sm font-medium opacity-80"
+                      >
+                        Booked
+                      </button>
+                    )}
                   </div>
                 </div>
               );

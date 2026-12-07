@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import singerBg from "../assets/newback.jpg";
+import singerBg from "../assets/newback.webp";
 
 const ForgotPassword = () => {
   const BASE_API = import.meta.env.VITE_BASE_API_URL;

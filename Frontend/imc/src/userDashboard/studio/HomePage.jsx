@@ -7,7 +7,7 @@ import StudioList from "./components/StudioList";
 import UserStudioRentalForm from "../Forms/UserStudioRentalForm";
 import Footer from "../../components/footer";
 
-import studioBanner from "@/assets/studio banner desktop.png";
+import studioBanner from "@/assets/studio-banner-desktop.webp";
 
 const fadeIn = {
   initial: { opacity: 0, y: 30 },
