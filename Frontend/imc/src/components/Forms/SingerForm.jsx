@@ -1,13 +1,14 @@
 // src/components/Forms/SingerFormPage.jsx
 import React, { useEffect, useState, lazy, Suspense } from "react";
 import axios from "axios";
-import { Download } from "lucide-react";
+import { Download, Eye, Trash2, X } from "lucide-react";
 import "./Forms.css";
 
 // Lazy-loaded Annual Fee Page
 const AnnualFeePage = lazy(() => import("../../userDashboard/pages/AnnualFeePage"));
 
 const BASE = import.meta?.env?.VITE_BASE_API_URL || "http://localhost:8000/api";
+const MEDIA_ORIGIN = BASE.replace(/\/api\/?$/, "");
 const API_URL = `${BASE.replace(/\/$/, "")}/auth/singer/`;
 const FEE_API = `${BASE.replace(/\/$/, "")}/auth/annual-fees/`;
 
@@ -69,11 +70,29 @@ const formatDateDDMMYYYY = (dateStr) => {
 
 const safeImageUrl = (url) => {
   if (!url) return null;
+  if (url.startsWith("blob:") || url.startsWith("data:")) return url;
   try {
     return new URL(url).href;
   } catch {
-    return BASE.replace(/\/$/, "") + (url.startsWith("/") ? url : `/${url}`);
+    return MEDIA_ORIGIN + (url.startsWith("/") ? url : `/${url}`);
   }
+};
+
+const getMediaFilename = (singer, mediaType, rawUrl) => {
+  const idPart = (singer?.id || "singer").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const namePart = (singer?.name || "profile")
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  let ext = mediaType === "photo" ? ".jpg" : ".mp4";
+  if (rawUrl && !rawUrl.startsWith("blob:") && !rawUrl.startsWith("data:")) {
+    const cleanPath = rawUrl.split("?")[0].split("#")[0];
+    const dotIdx = cleanPath.lastIndexOf(".");
+    if (dotIdx !== -1 && cleanPath.length - dotIdx <= 6) {
+      ext = cleanPath.slice(dotIdx);
+    }
+  }
+  return `${idPart}_${namePart || "singer"}_${mediaType}${ext}`;
 };
 
 // Function to get payment status chip styles
@@ -118,6 +137,10 @@ export default function SingerFormPage({ initialMode = "list" }) {
   const [form, setForm] = useState(emptyInitial);
   const [photoPreview, setPhotoPreview] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const [removeVideo, setRemoveVideo] = useState(false);
+  const [downloadingKey, setDownloadingKey] = useState(null);
+  const [mediaModal, setMediaModal] = useState(null);
   const [mode, setMode] = useState(initialMode === "form" ? "form" : "list");
   const [editingId, setEditingId] = useState(null);
   const [singers, setSingers] = useState([]);
@@ -215,6 +238,7 @@ export default function SingerFormPage({ initialMode = "list" }) {
       "Sr No", "ID", "Name", "Birth Date", "Mobile", "Profession",
       "Education", "Achievement", "Favourite Singer", "Reference",
       "Genre", "City", "Annual Fee (₹)", "Payment Method", "Payment Status", "Status",
+      "Profile Photo URL", "Video URL",
     ];
 
     const csvRows = [
@@ -237,6 +261,8 @@ export default function SingerFormPage({ initialMode = "list" }) {
           s.payment_method || "Cash",
           s.payment_status || "pending",
           s.active ? "Active" : "Inactive",
+          `"${(s.photo ? safeImageUrl(s.photo) : "").replace(/"/g, '""')}"`,
+          `"${(s.video ? safeImageUrl(s.video) : "").replace(/"/g, '""')}"`,
         ];
         return row.join(",");
       }),
@@ -289,6 +315,8 @@ export default function SingerFormPage({ initialMode = "list" }) {
 
       setPhotoPreview(d.photo ? safeImageUrl(d.photo) : null);
       setPreview(d.video ? safeImageUrl(d.video) : null);
+      setRemovePhoto(false);
+      setRemoveVideo(false);
       setEditingId(id);
       setMode("form");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -304,6 +332,8 @@ export default function SingerFormPage({ initialMode = "list" }) {
     if (photoPreview && photoPreview.startsWith("blob:")) URL.revokeObjectURL(photoPreview);
     setPreview(null);
     setPhotoPreview(null);
+    setRemovePhoto(false);
+    setRemoveVideo(false);
     setEditingId(null);
     setMode("form");
     setError(null);
@@ -322,6 +352,20 @@ export default function SingerFormPage({ initialMode = "list" }) {
 
   const handlePhotoFile = (e) => {
     const file = e.target.files?.[0] || null;
+    if (file) {
+      if (!file.type.startsWith("image/")) {
+        alert("Please select an image file (JPG, PNG, WEBP).");
+        e.target.value = "";
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        alert("Profile photo exceeds 5MB limit.");
+        e.target.value = "";
+        return;
+      }
+    }
+
+    setRemovePhoto(false);
     setForm((f) => ({ ...f, photo: file }));
 
     if (photoPreview && photoPreview.startsWith("blob:")) URL.revokeObjectURL(photoPreview);
@@ -335,6 +379,13 @@ export default function SingerFormPage({ initialMode = "list" }) {
 
   const handleFile = (e) => {
     const file = e.target.files?.[0] || null;
+    if (file && !file.type.startsWith("video/")) {
+      alert("Please select a valid video file (MP4, MOV, WebM, etc.).");
+      e.target.value = "";
+      return;
+    }
+
+    setRemoveVideo(false);
     setForm((f) => ({ ...f, video: file }));
 
     if (preview && preview.startsWith("blob:")) URL.revokeObjectURL(preview);
@@ -343,6 +394,77 @@ export default function SingerFormPage({ initialMode = "list" }) {
       setPreview(URL.createObjectURL(file));
     } else {
       setPreview(editingId && form.video === null ? safeImageUrl(singers.find(s => s.id === editingId)?.video) : null);
+    }
+  };
+
+  const handleRemovePhoto = () => {
+    if (photoPreview && photoPreview.startsWith("blob:")) URL.revokeObjectURL(photoPreview);
+    setPhotoPreview(null);
+    setForm((f) => ({ ...f, photo: null }));
+    if (editingId) setRemovePhoto(true);
+  };
+
+  const handleRemoveVideo = () => {
+    if (preview && preview.startsWith("blob:")) URL.revokeObjectURL(preview);
+    setPreview(null);
+    setForm((f) => ({ ...f, video: null }));
+    if (editingId) setRemoveVideo(true);
+  };
+
+  const triggerBlobDownload = (blob, filename) => {
+    const blobUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+  };
+
+  const handleDownloadMedia = async (url, filename, key, singerId = null, mediaType = null) => {
+    if (!url) return;
+    setDownloadingKey(key);
+    try {
+      if (url.startsWith("blob:") || url.startsWith("data:")) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        return;
+      }
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        triggerBlobDownload(blob, filename);
+        return;
+      } catch (fetchErr) {
+        if (singerId && mediaType) {
+          try {
+            const apiRes = await api.get(`${encodeURIComponent(singerId)}/download/${mediaType}/`, {
+              responseType: "blob",
+            });
+            triggerBlobDownload(apiRes.data, filename);
+            return;
+          } catch (apiErr) {
+            console.warn("API download fallback failed:", apiErr);
+          }
+        }
+        const fallbackLink = document.createElement("a");
+        fallbackLink.href = url;
+        fallbackLink.download = filename;
+        fallbackLink.target = "_blank";
+        fallbackLink.rel = "noopener noreferrer";
+        document.body.appendChild(fallbackLink);
+        fallbackLink.click();
+        document.body.removeChild(fallbackLink);
+      }
+    } finally {
+      setDownloadingKey(null);
     }
   };
 
@@ -371,7 +493,7 @@ export default function SingerFormPage({ initialMode = "list" }) {
 
       if (editingId) {
         const encodedId = encodeURIComponent(editingId);
-        const hasFile = (form.video instanceof File) || (form.photo instanceof File);
+        const hasFile = (form.video instanceof File) || (form.photo instanceof File) || removePhoto || removeVideo;
 
         if (hasFile) {
           const formData = new FormData();
@@ -387,7 +509,7 @@ export default function SingerFormPage({ initialMode = "list" }) {
           formData.append("favourite_singer", form.favourite_singer || "");
           formData.append("reference_by", form.reference_by || "");
           formData.append("genre", form.genre || "");
-          formData.append("experience", form.experience || "");
+          formData.append("experience", form.experience === "" || form.experience === null ? "" : String(form.experience));
           formData.append("gender", form.gender || "");
           formData.append("payment_method", form.payment_method || "Cash");
           formData.append("active", form.active);
@@ -395,19 +517,23 @@ export default function SingerFormPage({ initialMode = "list" }) {
           if (form.birth_date) {
             const [dd, mm, yyyy] = form.birth_date.split("-");
             formData.append("birth_date", `${yyyy}-${mm}-${dd}`);
+          } else {
+            formData.append("birth_date", "");
           }
 
           formData.append("rate", "3000");
           if (form.video instanceof File) {
             formData.append("video", form.video);
+          } else if (removeVideo) {
+            formData.append("remove_video", "true");
           }
           if (form.photo instanceof File) {
             formData.append("photo", form.photo);
+          } else if (removePhoto) {
+            formData.append("remove_photo", "true");
           }
 
-          response = await api.patch(`${encodedId}/`, formData, {
-            headers: { "Content-Type": "multipart/form-data" },
-          });
+          response = await api.patch(`${encodedId}/`, formData);
         } else {
           const payload = {
             name: form.name,
@@ -422,7 +548,7 @@ export default function SingerFormPage({ initialMode = "list" }) {
             favourite_singer: form.favourite_singer || "",
             reference_by: form.reference_by || "",
             genre: form.genre || "",
-            experience: form.experience || "",
+            experience: form.experience === "" || form.experience === null ? null : form.experience,
             gender: form.gender || "",
             payment_method: form.payment_method || "Cash",
             active: form.active,
@@ -432,6 +558,8 @@ export default function SingerFormPage({ initialMode = "list" }) {
           if (form.birth_date) {
             const [dd, mm, yyyy] = form.birth_date.split("-");
             payload.birth_date = `${yyyy}-${mm}-${dd}`;
+          } else {
+            payload.birth_date = null;
           }
 
           response = await api.patch(`${encodedId}/`, payload);
@@ -477,9 +605,7 @@ export default function SingerFormPage({ initialMode = "list" }) {
           formData.append("photo", form.photo);
         }
 
-        response = await api.post("", formData, {
-          headers: { "Content-Type": "multipart/form-data" }
-        });
+        response = await api.post("", formData);
 
         alert("Singer created successfully.");
 
@@ -536,7 +662,11 @@ export default function SingerFormPage({ initialMode = "list" }) {
 
       setForm(emptyInitial);
       if (preview && preview.startsWith("blob:")) URL.revokeObjectURL(preview);
+      if (photoPreview && photoPreview.startsWith("blob:")) URL.revokeObjectURL(photoPreview);
       setPreview(null);
+      setPhotoPreview(null);
+      setRemovePhoto(false);
+      setRemoveVideo(false);
       setEditingId(null);
       setMode("list");
     } catch (err) {
@@ -546,6 +676,8 @@ export default function SingerFormPage({ initialMode = "list" }) {
       else if (status === 400) {
         const errMsg = data?.birth_date
           ? data.birth_date.join(" ")
+          : data?.photo
+          ? data.photo.join(" ")
           : data?.video
           ? data.video.join(" ")
           : data?.non_field_errors?.join(" ") || JSON.stringify(data);
@@ -874,32 +1006,47 @@ export default function SingerFormPage({ initialMode = "list" }) {
           {/* Profile Photo & Media */}
           <section className="pf-card">
             <h3>Profile Photo & Media</h3>
-            <div className="pf-grid" style={{ gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
+            <div className="pf-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "24px" }}>
               {/* Photo Upload */}
               <div style={{ background: "#f8fafc", padding: "16px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
                 <label style={{ fontWeight: 600, display: "block", marginBottom: 10, color: "#0f172a" }}>
                   📷 Singer Profile Photo (Poster & Avatar)
                 </label>
-                <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+                <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
                   {photoPreview ? (
                     <img
                       src={photoPreview}
                       alt="Singer preview"
+                      onClick={() =>
+                        setMediaModal({
+                          type: "photo",
+                          url: photoPreview,
+                          title: `${form.name || "Singer"} — Profile Photo`,
+                          filename: getMediaFilename(
+                            { id: editingId || "new", name: form.name },
+                            "photo",
+                            form.photo instanceof File ? form.photo.name : photoPreview
+                          ),
+                          singerId: editingId,
+                        })
+                      }
+                      title="Click to preview full photo"
                       style={{
-                        width: 80,
-                        height: 80,
+                        width: 84,
+                        height: 84,
                         borderRadius: "50%",
                         objectFit: "cover",
                         border: "3px solid #f59e0b",
                         boxShadow: "0 4px 10px rgba(0,0,0,0.1)",
                         flexShrink: 0,
+                        cursor: "pointer",
                       }}
                     />
                   ) : (
                     <div
                       style={{
-                        width: 80,
-                        height: 80,
+                        width: 84,
+                        height: 84,
                         borderRadius: "50%",
                         background: "#e2e8f0",
                         display: "flex",
@@ -914,20 +1061,84 @@ export default function SingerFormPage({ initialMode = "list" }) {
                       👤
                     </div>
                   )}
-                  <div style={{ flex: 1 }}>
+                  <div style={{ flex: 1, minWidth: 180 }}>
                     <input
                       type="file"
                       accept="image/*"
                       onChange={handlePhotoFile}
-                      style={{ marginBottom: 6, fontSize: "0.85rem" }}
+                      style={{ marginBottom: 6, fontSize: "0.85rem", maxWidth: "100%" }}
                     />
-                    <div style={{ fontSize: "0.82rem", color: "#64748b" }}>
+                    <div style={{ fontSize: "0.82rem", color: removePhoto ? "#dc2626" : "#64748b", marginBottom: photoPreview ? 10 : 0 }}>
                       {form.photo instanceof File
-                        ? form.photo.name
+                        ? `Selected: ${form.photo.name}`
+                        : removePhoto
+                        ? "Photo marked for removal (click Update Singer to save)"
                         : editingId && photoPreview
                         ? "Existing photo loaded — upload new to replace"
                         : "Upload JPG, PNG or WEBP (Max 5MB)"}
                     </div>
+
+                    {photoPreview && (
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="mini"
+                          onClick={() =>
+                            setMediaModal({
+                              type: "photo",
+                              url: photoPreview,
+                              title: `${form.name || "Singer"} — Profile Photo`,
+                              filename: getMediaFilename(
+                                { id: editingId || "new", name: form.name },
+                                "photo",
+                                form.photo instanceof File ? form.photo.name : photoPreview
+                              ),
+                              singerId: editingId,
+                            })
+                          }
+                          style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+                        >
+                          <Eye size={13} /> View
+                        </button>
+                        <button
+                          type="button"
+                          className="mini"
+                          disabled={downloadingKey === "form-photo"}
+                          onClick={() =>
+                            handleDownloadMedia(
+                              photoPreview,
+                              getMediaFilename(
+                                { id: editingId || "new", name: form.name },
+                                "photo",
+                                form.photo instanceof File ? form.photo.name : photoPreview
+                              ),
+                              "form-photo",
+                              form.photo instanceof File ? null : editingId,
+                              "photo"
+                            )
+                          }
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4,
+                            backgroundColor: "#eff6ff",
+                            color: "#1d4ed8",
+                            borderColor: "#bfdbfe",
+                          }}
+                        >
+                          <Download size={13} />
+                          {downloadingKey === "form-photo" ? "Downloading..." : "Download"}
+                        </button>
+                        <button
+                          type="button"
+                          className="mini danger"
+                          onClick={handleRemovePhoto}
+                          style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+                        >
+                          <Trash2 size={13} /> Remove
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -937,27 +1148,93 @@ export default function SingerFormPage({ initialMode = "list" }) {
                 <label style={{ fontWeight: 600, display: "block", marginBottom: 10, color: "#0f172a" }}>
                   🎥 Performance / Audition Video
                 </label>
-                <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
-                  <input
-                    type="file"
-                    accept="video/*"
-                    onChange={handleFile}
-                    style={{ marginBottom: 6, fontSize: "0.85rem" }}
-                  />
-                  <div style={{ fontSize: "0.82rem", color: "#64748b", width: "100%" }}>
-                    {form.video instanceof File
-                      ? form.video.name
-                      : editingId && preview
-                      ? "Existing video loaded – upload new to replace"
-                      : "No video selected"}
+                <div style={{ display: "flex", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
+                  <div style={{ flex: 1, minWidth: 200 }}>
+                    <input
+                      type="file"
+                      accept="video/*"
+                      onChange={handleFile}
+                      style={{ marginBottom: 6, fontSize: "0.85rem", maxWidth: "100%" }}
+                    />
+                    <div style={{ fontSize: "0.82rem", color: removeVideo ? "#dc2626" : "#64748b", marginBottom: preview ? 10 : 0 }}>
+                      {form.video instanceof File
+                        ? `Selected: ${form.video.name}`
+                        : removeVideo
+                        ? "Video marked for removal (click Update Singer to save)"
+                        : editingId && preview
+                        ? "Existing video loaded — upload new to replace"
+                        : "No video selected (MP4, MOV, WebM)"}
+                    </div>
+
+                    {preview && (
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+                        <button
+                          type="button"
+                          className="mini"
+                          onClick={() =>
+                            setMediaModal({
+                              type: "video",
+                              url: preview,
+                              title: `${form.name || "Singer"} — Performance Video`,
+                              filename: getMediaFilename(
+                                { id: editingId || "new", name: form.name },
+                                "video",
+                                form.video instanceof File ? form.video.name : preview
+                              ),
+                              singerId: editingId,
+                            })
+                          }
+                          style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+                        >
+                          <Eye size={13} /> View
+                        </button>
+                        <button
+                          type="button"
+                          className="mini"
+                          disabled={downloadingKey === "form-video"}
+                          onClick={() =>
+                            handleDownloadMedia(
+                              preview,
+                              getMediaFilename(
+                                { id: editingId || "new", name: form.name },
+                                "video",
+                                form.video instanceof File ? form.video.name : preview
+                              ),
+                              "form-video",
+                              form.video instanceof File ? null : editingId,
+                              "video"
+                            )
+                          }
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4,
+                            backgroundColor: "#eff6ff",
+                            color: "#1d4ed8",
+                            borderColor: "#bfdbfe",
+                          }}
+                        >
+                          <Download size={13} />
+                          {downloadingKey === "form-video" ? "Downloading..." : "Download"}
+                        </button>
+                        <button
+                          type="button"
+                          className="mini danger"
+                          onClick={handleRemoveVideo}
+                          style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+                        >
+                          <Trash2 size={13} /> Remove
+                        </button>
+                      </div>
+                    )}
                   </div>
                   {preview && (
                     <video
                       src={preview}
                       controls
                       style={{
-                        width: 140,
-                        height: 90,
+                        width: 180,
+                        height: 110,
                         objectFit: "cover",
                         borderRadius: 8,
                         border: "1px solid #e5e7eb",
@@ -980,7 +1257,13 @@ export default function SingerFormPage({ initialMode = "list" }) {
                 if (preview && preview.startsWith("blob:")) {
                   URL.revokeObjectURL(preview);
                 }
+                if (photoPreview && photoPreview.startsWith("blob:")) {
+                  URL.revokeObjectURL(photoPreview);
+                }
                 setPreview(null);
+                setPhotoPreview(null);
+                setRemovePhoto(false);
+                setRemoveVideo(false);
                 setEditingId(null);
                 setMode("list");
               }}
@@ -1066,6 +1349,7 @@ export default function SingerFormPage({ initialMode = "list" }) {
                 <tr>
                   <th>ID</th>
                   <th>Name</th>
+                  <th>Profile Photo</th>
                   <th>Video</th>
                   <th>Birth Date</th>
                   <th>Mobile</th>
@@ -1086,119 +1370,264 @@ export default function SingerFormPage({ initialMode = "list" }) {
               <tbody>
                 {loadingList ? (
                   <tr>
-                    <td colSpan={17} className="text-center py-8">
+                    <td colSpan={18} className="text-center py-8">
                       Loading singers...
                     </td>
                   </tr>
                 ) : singers.length === 0 ? (
                   <tr>
-                    <td colSpan={17} className="text-center py-10 text-gray-500">
+                    <td colSpan={18} className="text-center py-10 text-gray-500">
                       No singers found. Use "+ Add Singer" to register one.
                     </td>
                   </tr>
                 ) : (
-                  singers.map((s) => (
-                    <tr key={s.id}>
-                      <td className="font-mono text-orange-700">{s.id || "—"}</td>
-                      <td>
-                        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                          {s.photo ? (
-                            <img
-                              src={safeImageUrl(s.photo)}
-                              alt={s.name}
-                              style={{
-                                width: "38px",
-                                height: "38px",
-                                borderRadius: "50%",
-                                objectFit: "cover",
-                                flexShrink: 0,
-                                border: "2px solid #f59e0b",
-                              }}
-                            />
-                          ) : (
-                            <div
-                              style={{
-                                width: "38px",
-                                height: "38px",
-                                borderRadius: "50%",
-                                background: "#f1f5f9",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                color: "#64748b",
-                                flexShrink: 0,
-                                fontSize: "14px",
-                                fontWeight: "bold",
-                                border: "1px solid #e2e8f0",
-                              }}
-                            >
-                              {(s.name || "S").charAt(0).toUpperCase()}
+                  singers.map((s) => {
+                    const photoUrl = safeImageUrl(s.photo);
+                    const videoUrl = safeImageUrl(s.video);
+                    const photoDownloadKey = `photo-${s.id}`;
+                    const videoDownloadKey = `video-${s.id}`;
+
+                    return (
+                      <tr key={s.id}>
+                        <td className="font-mono text-orange-700">{s.id || "—"}</td>
+                        <td>
+                          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                            {photoUrl ? (
+                              <img
+                                src={photoUrl}
+                                alt={s.name}
+                                onClick={() =>
+                                  setMediaModal({
+                                    type: "photo",
+                                    url: photoUrl,
+                                    title: `${s.name || "Singer"} — Profile Photo`,
+                                    filename: getMediaFilename(s, "photo", s.photo),
+                                    singerId: s.id,
+                                  })
+                                }
+                                title="Click to view profile photo"
+                                style={{
+                                  width: "38px",
+                                  height: "38px",
+                                  borderRadius: "50%",
+                                  objectFit: "cover",
+                                  flexShrink: 0,
+                                  border: "2px solid #f59e0b",
+                                  cursor: "pointer",
+                                }}
+                              />
+                            ) : (
+                              <div
+                                style={{
+                                  width: "38px",
+                                  height: "38px",
+                                  borderRadius: "50%",
+                                  background: "#f1f5f9",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  color: "#64748b",
+                                  flexShrink: 0,
+                                  fontSize: "14px",
+                                  fontWeight: "bold",
+                                  border: "1px solid #e2e8f0",
+                                }}
+                              >
+                                {(s.name || "S").charAt(0).toUpperCase()}
+                              </div>
+                            )}
+                            <div>
+                              <div className="font-medium">{s.name || "—"}</div>
+                              {s.email && <div className="text-xs text-gray-500">{s.email}</div>}
+                              {s.area && <div className="text-xs text-gray-400">{s.area}</div>}
                             </div>
-                          )}
-                          <div>
-                            <div className="font-medium">{s.name || "—"}</div>
-                            {s.email && <div className="text-xs text-gray-500">{s.email}</div>}
-                            {s.area && <div className="text-xs text-gray-400">{s.area}</div>}
                           </div>
-                        </div>
-                      </td>
-                      <td>
-                        {s.video ? (
-                          <video
-                            src={safeImageUrl(s.video)}
-                            controls
-                            muted
-                            style={{
-                              width: 120,
-                              height: 80,
-                              objectFit: "cover",
-                              borderRadius: 6,
-                              background: "#000",
-                            }}
-                          />
-                        ) : (
-                          <span style={{ color: "#9ca3af" }}>—</span>
-                        )}
-                      </td>
-                      <td>{formatDateDDMMYYYY(s.birth_date)}</td>
-                      <td>{s.mobile || "—"}</td>
-                      <td>{s.profession || "—"}</td>
-                      <td>{s.education || "—"}</td>
-                      <td>{s.achievement || "—"}</td>
-                      <td>{s.favourite_singer || "—"}</td>
-                      <td>{s.reference_by || "—"}</td>
-                      <td>{s.genre || "—"}</td>
-                      <td>{s.city || "—"}</td>
-                      <td>₹ {fmtCurrency(s.rate || "3000")}</td>
+                        </td>
+                        <td>
+                          {photoUrl ? (
+                            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
+                              <img
+                                src={photoUrl}
+                                alt={`${s.name || "Singer"} profile`}
+                                onClick={() =>
+                                  setMediaModal({
+                                    type: "photo",
+                                    url: photoUrl,
+                                    title: `${s.name || "Singer"} — Profile Photo`,
+                                    filename: getMediaFilename(s, "photo", s.photo),
+                                    singerId: s.id,
+                                  })
+                                }
+                                title="Click to view full photo"
+                                style={{
+                                  width: 48,
+                                  height: 48,
+                                  borderRadius: 8,
+                                  objectFit: "cover",
+                                  border: "2px solid #f59e0b",
+                                  cursor: "pointer",
+                                }}
+                              />
+                              <div style={{ display: "flex", gap: 4 }}>
+                                <button
+                                  type="button"
+                                  className="mini"
+                                  onClick={() =>
+                                    setMediaModal({
+                                      type: "photo",
+                                      url: photoUrl,
+                                      title: `${s.name || "Singer"} — Profile Photo`,
+                                      filename: getMediaFilename(s, "photo", s.photo),
+                                      singerId: s.id,
+                                    })
+                                  }
+                                  title="View Profile Photo"
+                                  style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "3px 7px", fontSize: "11px" }}
+                                >
+                                  <Eye size={12} /> View
+                                </button>
+                                <button
+                                  type="button"
+                                  className="mini"
+                                  disabled={downloadingKey === photoDownloadKey}
+                                  onClick={() =>
+                                    handleDownloadMedia(
+                                      photoUrl,
+                                      getMediaFilename(s, "photo", s.photo),
+                                      photoDownloadKey,
+                                      s.id,
+                                      "photo"
+                                    )
+                                  }
+                                  title="Download Profile Photo"
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 3,
+                                    padding: "3px 7px",
+                                    fontSize: "11px",
+                                    backgroundColor: "#eff6ff",
+                                    color: "#1d4ed8",
+                                    borderColor: "#bfdbfe",
+                                  }}
+                                >
+                                  <Download size={12} />
+                                  {downloadingKey === photoDownloadKey ? "..." : "Download"}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <span style={{ color: "#9ca3af", fontSize: "12px" }}>—</span>
+                          )}
+                        </td>
+                        <td>
+                          {videoUrl ? (
+                            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
+                              <video
+                                src={videoUrl}
+                                controls
+                                muted
+                                preload="metadata"
+                                style={{
+                                  width: 120,
+                                  height: 72,
+                                  objectFit: "cover",
+                                  borderRadius: 6,
+                                  background: "#000",
+                                }}
+                              />
+                              <div style={{ display: "flex", gap: 4 }}>
+                                <button
+                                  type="button"
+                                  className="mini"
+                                  onClick={() =>
+                                    setMediaModal({
+                                      type: "video",
+                                      url: videoUrl,
+                                      title: `${s.name || "Singer"} — Performance Video`,
+                                      filename: getMediaFilename(s, "video", s.video),
+                                      singerId: s.id,
+                                    })
+                                  }
+                                  title="View Large Video"
+                                  style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "3px 7px", fontSize: "11px" }}
+                                >
+                                  <Eye size={12} /> View
+                                </button>
+                                <button
+                                  type="button"
+                                  className="mini"
+                                  disabled={downloadingKey === videoDownloadKey}
+                                  onClick={() =>
+                                    handleDownloadMedia(
+                                      videoUrl,
+                                      getMediaFilename(s, "video", s.video),
+                                      videoDownloadKey,
+                                      s.id,
+                                      "video"
+                                    )
+                                  }
+                                  title="Download Video"
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 3,
+                                    padding: "3px 7px",
+                                    fontSize: "11px",
+                                    backgroundColor: "#eff6ff",
+                                    color: "#1d4ed8",
+                                    borderColor: "#bfdbfe",
+                                  }}
+                                >
+                                  <Download size={12} />
+                                  {downloadingKey === videoDownloadKey ? "..." : "Download"}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <span style={{ color: "#9ca3af" }}>—</span>
+                          )}
+                        </td>
+                        <td>{formatDateDDMMYYYY(s.birth_date)}</td>
+                        <td>{s.mobile || "—"}</td>
+                        <td>{s.profession || "—"}</td>
+                        <td>{s.education || "—"}</td>
+                        <td>{s.achievement || "—"}</td>
+                        <td>{s.favourite_singer || "—"}</td>
+                        <td>{s.reference_by || "—"}</td>
+                        <td>{s.genre || "—"}</td>
+                        <td>{s.city || "—"}</td>
+                        <td>₹ {fmtCurrency(s.rate || "3000")}</td>
 
-                      <td>
-                        <span className={`chip ${getPaymentChipClass(s.payment_method)}`}>
-                          {s.payment_method || "Cash"}
-                        </span>
-                      </td>
+                        <td>
+                          <span className={`chip ${getPaymentChipClass(s.payment_method)}`}>
+                            {s.payment_method || "Cash"}
+                          </span>
+                        </td>
 
-                      {/* PAYMENT STATUS COLUMN */}
-                      <td>
-                        <span style={getPaymentStatusChipStyles(s.payment_status)}>
-                          {s.payment_status === "paid" ? "Paid" : "Pending"}
-                        </span>
-                      </td>
+                        {/* PAYMENT STATUS COLUMN */}
+                        <td>
+                          <span style={getPaymentStatusChipStyles(s.payment_status)}>
+                            {s.payment_status === "paid" ? "Paid" : "Pending"}
+                          </span>
+                        </td>
 
-                      <td>
-                        <span className={`chip ${s.active ? "chip-success" : "chip-muted"}`}>
-                          {s.active ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-                      <td className="text-center">
-                        <button className="mini" onClick={() => loadSinger(s.id)}>
-                          Edit
-                        </button>
-                        <button className="mini danger" onClick={() => handleDelete(s.id)}>
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))
+                        <td>
+                          <span className={`chip ${s.active ? "chip-success" : "chip-muted"}`}>
+                            {s.active ? "Active" : "Inactive"}
+                          </span>
+                        </td>
+                        <td className="text-center">
+                          <button className="mini" onClick={() => loadSinger(s.id)}>
+                            Edit
+                          </button>
+                          <button className="mini danger" onClick={() => handleDelete(s.id)}>
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -1231,6 +1660,123 @@ export default function SingerFormPage({ initialMode = "list" }) {
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {/* MEDIA PREVIEW & DOWNLOAD MODAL */}
+      {mediaModal && (
+        <div
+          onClick={() => setMediaModal(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 9999,
+            background: "rgba(15, 23, 42, 0.78)",
+            backdropFilter: "blur(6px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              maxWidth: 720,
+              width: "100%",
+              overflow: "hidden",
+              boxShadow: "0 25px 60px rgba(0, 0, 0, 0.35)",
+            }}
+          >
+            <div
+              style={{
+                padding: "14px 18px",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+              }}
+            >
+              <strong style={{ fontSize: 15, color: "#0f172a" }}>{mediaModal.title}</strong>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={downloadingKey === "modal-media"}
+                  onClick={() =>
+                    handleDownloadMedia(
+                      mediaModal.url,
+                      mediaModal.filename,
+                      "modal-media",
+                      mediaModal.singerId,
+                      mediaModal.type
+                    )
+                  }
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "7px 14px",
+                    fontSize: 13,
+                  }}
+                >
+                  <Download size={15} />
+                  {downloadingKey === "modal-media" ? "Downloading..." : "Download"}
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => setMediaModal(null)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 4,
+                    padding: "7px 12px",
+                    fontSize: 13,
+                  }}
+                >
+                  <X size={15} /> Close
+                </button>
+              </div>
+            </div>
+            <div
+              style={{
+                padding: 20,
+                background: "#0f172a",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {mediaModal.type === "photo" ? (
+                <img
+                  src={mediaModal.url}
+                  alt={mediaModal.title}
+                  style={{
+                    maxWidth: "100%",
+                    maxHeight: "70vh",
+                    borderRadius: 10,
+                    objectFit: "contain",
+                  }}
+                />
+              ) : (
+                <video
+                  src={mediaModal.url}
+                  controls
+                  autoPlay
+                  style={{
+                    width: "100%",
+                    maxHeight: "70vh",
+                    borderRadius: 10,
+                    background: "#000",
+                  }}
+                />
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

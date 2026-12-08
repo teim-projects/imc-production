@@ -710,10 +710,20 @@ class SingerViewSet(viewsets.ModelViewSet):
         )
         serializer.is_valid(raise_exception=True)
 
+        remove_video = str(request.data.get("remove_video", "")).lower() in ("true", "1")
+        remove_photo = str(request.data.get("remove_photo", "")).lower() in ("true", "1")
+
         if "video" in request.FILES and instance.video:
             instance.video.delete(save=False)
+        elif remove_video and instance.video:
+            instance.video.delete(save=False)
+            instance.video = None
+
         if "photo" in request.FILES and instance.photo:
             instance.photo.delete(save=False)
+        elif remove_photo and instance.photo:
+            instance.photo.delete(save=False)
+            instance.photo = None
 
         serializer.save()
 
@@ -738,16 +748,56 @@ class SingerViewSet(viewsets.ModelViewSet):
         )
         serializer.is_valid(raise_exception=True)
 
+        remove_video = str(request.data.get("remove_video", "")).lower() in ("true", "1")
+        remove_photo = str(request.data.get("remove_photo", "")).lower() in ("true", "1")
+
         if "video" in request.FILES and instance.video:
             instance.video.delete(save=False)
+        elif remove_video and instance.video:
+            instance.video.delete(save=False)
+            instance.video = None
+
         if "photo" in request.FILES and instance.photo:
             instance.photo.delete(save=False)
+        elif remove_photo and instance.photo:
+            instance.photo.delete(save=False)
+            instance.photo = None
 
         serializer.save()
 
         return Response(
             {"success": True, "data": serializer.data},
             status=status.HTTP_200_OK,
+        )
+
+    # -----------------------------
+    # DOWNLOAD MEDIA (PHOTO / VIDEO)
+    # -----------------------------
+    @action(detail=True, methods=["get"], url_path=r"download/(?P<media_type>photo|video)")
+    def download_media(self, request, pk=None, media_type=None):
+        import mimetypes
+        from django.http import FileResponse
+
+        singer = self.get_object()
+        file_field = singer.photo if media_type == "photo" else singer.video
+        if not file_field:
+            raise NotFound(f"Singer has no {media_type} uploaded")
+
+        try:
+            file_handle = file_field.open("rb")
+        except FileNotFoundError:
+            raise NotFound(f"{media_type.capitalize()} file not found on server")
+
+        ext = os.path.splitext(file_field.name)[1] or (".jpg" if media_type == "photo" else ".mp4")
+        safe_name = "".join(c for c in (singer.name or "singer") if c.isalnum() or c in (" ", "_", "-")).strip().replace(" ", "_")
+        download_name = f"{singer.id}_{safe_name}_{media_type}{ext}"
+        content_type, _ = mimetypes.guess_type(file_field.name)
+
+        return FileResponse(
+            file_handle,
+            as_attachment=True,
+            filename=download_name,
+            content_type=content_type or "application/octet-stream",
         )
 
     # -----------------------------
@@ -761,6 +811,8 @@ class SingerViewSet(viewsets.ModelViewSet):
 
         if singer.video:
             singer.video.delete(save=False)
+        if singer.photo:
+            singer.photo.delete(save=False)
 
         singer.delete()
 
