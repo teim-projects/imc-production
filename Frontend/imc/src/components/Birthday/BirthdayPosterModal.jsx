@@ -20,7 +20,7 @@ import {
   FaBirthdayCake,
   FaCheckCircle,
 } from "react-icons/fa";
-import BirthdayPoster, { POSTER_THEMES } from "./BirthdayPoster";
+import BirthdayPoster, { POSTER_THEMES, formatPosterDate } from "./BirthdayPoster";
 import { renderPosterToCanvas } from "./posterUtils";
 
 const BASE_URL = import.meta?.env?.VITE_BASE_API_URL || "http://127.0.0.1:8000/api";
@@ -40,7 +40,9 @@ export default function BirthdayPosterModal({
   // Initial values from selected person
   const [name, setName] = useState(person.name || "");
   const [role, setRole] = useState(person.role || (person.role_type === "singer" ? "Singer" : "Student"));
-  const [birthDate, setBirthDate] = useState(person.display_dob || person.formatted_birth_date || "Today");
+  const [birthDate, setBirthDate] = useState(() =>
+    formatPosterDate(person.birth_date || person.formatted_birth_date || person.display_dob || "Today")
+  );
   const [turningAge, setTurningAge] = useState(person.turning_age || "");
   const [email, setEmail] = useState(person.email || "");
   const [phone, setPhone] = useState(person.phone || "");
@@ -990,7 +992,7 @@ export default function BirthdayPosterModal({
                       type="text"
                       value={birthDate}
                       onChange={(e) => setBirthDate(e.target.value)}
-                      placeholder="e.g. 29 / 12 / 2022"
+                      placeholder="e.g. 08 / 12 / 1996"
                       style={{
                         width: "100%",
                         padding: "10px 14px",
