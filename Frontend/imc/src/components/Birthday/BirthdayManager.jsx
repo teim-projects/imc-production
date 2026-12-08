@@ -120,7 +120,7 @@ export default function BirthdayManager({ onClose = null }) {
         name: person.name,
         role: person.role,
         photo: person.photo,
-        birthDate: person.display_dob || person.formatted_birth_date || "Today",
+        birthDate: person.birth_date || person.formatted_birth_date || person.display_dob || "Today",
         turningAge: person.turning_age,
         message: "May your special day shine with happiness and laughter always.",
         themeId: "yellow_classic",
@@ -158,7 +158,7 @@ export default function BirthdayManager({ onClose = null }) {
         name: person.name,
         role: person.role,
         photo: person.photo,
-        birthDate: person.display_dob || person.formatted_birth_date || "Today",
+        birthDate: person.birth_date || person.formatted_birth_date || person.display_dob || "Today",
         turningAge: person.turning_age,
         message: "May your special day shine with happiness and laughter always.",
         themeId: "yellow_classic",
@@ -823,7 +823,7 @@ export default function BirthdayManager({ onClose = null }) {
                       {/* 3. Birth Date Column */}
                       <td style={{ padding: "14px 16px" }}>
                         <div style={{ fontWeight: 700, color: "#0f172a" }}>
-                          {person.display_dob || person.formatted_birth_date}
+                          {person.formatted_birth_date || person.display_dob}
                         </div>
                         <div style={{ fontSize: "11px", color: "#64748b" }}>
                           {person.turning_age ? `Turning ${person.turning_age}` : "DOB recorded"}

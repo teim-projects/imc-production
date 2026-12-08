@@ -72,14 +72,41 @@ export function formatPosterDate(dateStr) {
     return `${d} / ${m} / ${y}`;
   }
   const clean = String(dateStr).trim();
-  if (clean.includes("/")) return clean;
-  const parsed = new Date(clean);
-  if (!isNaN(parsed.getTime())) {
-    const d = String(parsed.getDate()).padStart(2, "0");
-    const m = String(parsed.getMonth() + 1).padStart(2, "0");
-    const y = parsed.getFullYear();
-    return `${d} / ${m} / ${y}`;
+
+  // Already formatted as DD / MM / YYYY (or D/M/YYYY)
+  const slashMatch = clean.match(/^(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})$/);
+  if (slashMatch) {
+    const [, d, m, y] = slashMatch;
+    return `${d.padStart(2, "0")} / ${m.padStart(2, "0")} / ${y}`;
   }
+  if (clean.includes("/")) return clean;
+
+  // ISO format YYYY-MM-DD (avoid UTC shift from new Date("YYYY-MM-DD"))
+  const isoMatch = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/);
+  if (isoMatch) {
+    const [, y, m, d] = isoMatch;
+    return `${d.padStart(2, "0")} / ${m.padStart(2, "0")} / ${y}`;
+  }
+
+  // Dash format DD-MM-YYYY
+  const dmyDashMatch = clean.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+  if (dmyDashMatch) {
+    const [, d, m, y] = dmyDashMatch;
+    return `${d.padStart(2, "0")} / ${m.padStart(2, "0")} / ${y}`;
+  }
+
+  // Only parse text dates (e.g. "08 Dec 1996") when an explicit 4-digit year is present;
+  // otherwise JS Date defaults a missing year to 2001.
+  if (/\b\d{4}\b/.test(clean)) {
+    const parsed = new Date(clean);
+    if (!isNaN(parsed.getTime())) {
+      const d = String(parsed.getDate()).padStart(2, "0");
+      const m = String(parsed.getMonth() + 1).padStart(2, "0");
+      const y = parsed.getFullYear();
+      return `${d} / ${m} / ${y}`;
+    }
+  }
+
   return clean;
 }
 
